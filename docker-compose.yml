@@ -1,0 +1,30 @@
+version: '3.8'
+
+services:
+  web:
+    build: .
+    ports:
+      - "8000:8000"
+    depends_on:
+      - db
+      - redis
+    environment:
+      - DATABASE_URL=postgresql://user:password@db:5432/shortener_db
+      - REDIS_URL=redis://redis:6379/0
+    volumes:
+      - .:/code  # Syncs your local folder with the container for live updates
+
+  db:
+    image: postgres:15
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    environment:
+      - POSTGRES_USER=user
+      - POSTGRES_PASSWORD=password
+      - POSTGRES_DB=shortener_db
+
+  redis:
+    image: redis:7
+
+volumes:
+  postgres_data:

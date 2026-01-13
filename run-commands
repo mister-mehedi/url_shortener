@@ -1,0 +1,20 @@
+docker compose down
+curl http://localhost:8000/stats/<YOUR_SHORT_CODE>
+http://localhost:8000/<YOUR_SHORT_CODE>
+
+curl -X 'POST' \
+  'http://localhost:8000/shorten' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "url": "https://www.google.com"
+}'
+
+docker compose up
+docker compose build
+
+docker compose version
+docker run hello-world
+git --version
+docker --version
+
+docker-compose up --build

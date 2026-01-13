@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System Design URL Shortener</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 40px auto; padding: 20px; text-align: center; background-color: #f4f4f9; }
+        h1 { color: #333; }
+        .card { background: white; padding: 25px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        input { width: 70%; padding: 12px; font-size: 16px; border: 1px solid #ddd; border-radius: 5px; margin-bottom: 10px; }
+        button { padding: 12px 24px; font-size: 16px; color: white; border: none; cursor: pointer; border-radius: 5px; transition: background 0.3s; }
+        
+        .btn-blue { background-color: #007bff; }
+        .btn-blue:hover { background-color: #0056b3; }
+        
+        .btn-green { background-color: #28a745; }
+        .btn-green:hover { background-color: #218838; }
+
+        .result-box { margin-top: 15px; padding: 15px; background-color: #e9ecef; border-radius: 5px; display: none; word-break: break-all; }
+        .error { color: #dc3545; }
+        .success { color: #28a745; font-weight: bold; }
+        .stats-count { font-size: 2em; color: #007bff; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <h1>🚀 URL Shortener & Analytics</h1>
+
+    <div class="card">
+        <h2>✂️ Shorten a New URL</h2>
+        <input type="text" id="urlInput" placeholder="Paste long URL here (e.g., https://github.com)..." />
+        <br>
+        <button class="btn-blue" onclick="shortenUrl()">Shorten URL</button>
+        <div id="shortenResult" class="result-box"></div>
+    </div>
+
+    <div class="card">
+        <h2>📊 Check Analytics</h2>
+        <p>Enter the 6-character code to see total clicks.</p>
+        <input type="text" id="statsInput" placeholder="Enter code (e.g., aX9z1b)" />
+        <br>
+        <button class="btn-green" onclick="checkStats()">View Stats</button>
+        <div id="statsResult" class="result-box"></div>
+    </div>
+
+    <script>
+        // --- FUNCTION 1: SHORTEN URL ---
+        async function shortenUrl() {
+            const input = document.getElementById('urlInput').value;
+            const resultDiv = document.getElementById('shortenResult');
+            
+            if (!input) { alert("Please enter a URL"); return; }
+
+            try {
+                const response = await fetch('/shorten', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url: input })
+                });
+
+                if (!response.ok) throw new Error('Failed to shorten URL');
+                const data = await response.json();
+                
+                const shortUrl = `${window.location.origin}/${data.short_code}`;
+                
+                // Show result and auto-fill the stats box for convenience
+                resultDiv.style.display = 'block';
+                resultDiv.innerHTML = `
+                    <p class="success">URL Shortened Successfully!</p>
+                    <a href="${shortUrl}" target="_blank" style="font-size: 1.2em;">${shortUrl}</a>
+                    <p style="color: #666; font-size: 0.9em; margin-top: 10px;">Short Code: <strong>${data.short_code}</strong></p>
+                `;
+                
+                // Auto-fill the stats input so user can check it easily
+                document.getElementById('statsInput').value = data.short_code;
+
+            } catch (error) {
+                resultDiv.style.display = 'block';
+                resultDiv.innerHTML = `<p class="error">Error: ${error.message}</p>`;
+            }
+        }
+
+        // --- FUNCTION 2: CHECK STATS ---
+        async function checkStats() {
+            const code = document.getElementById('statsInput').value.trim();
+            const resultDiv = document.getElementById('statsResult');
+
+            if (!code) { alert("Please enter a short code"); return; }
+
+            try {
+                const response = await fetch(`/stats/${code}`);
+                
+                if (response.status === 404) {
+                    throw new Error("Short code not found in database.");
+                }
+                if (!response.ok) throw new Error("Failed to fetch stats");
+
+                const data = await response.json();
+
+                resultDiv.style.display = 'block';
+                resultDiv.innerHTML = `
+                    <p>Total Clicks for <strong>${data.short_code}</strong>:</p>
+                    <div class="stats-count">${data.clicks}</div>
+                `;
+            } catch (error) {
+                resultDiv.style.display = 'block';
+                resultDiv.innerHTML = `<p class="error">${error.message}</p>`;
+            }
+        }
+    </script>
+</body>
+</html>
